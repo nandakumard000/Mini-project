@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Dashboard</title>
+    <style>
+        /* General styles */
+        body {
+            background-color: #f4f6f9;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            background-color: #343a40;
+            color: white;
+            min-width: 220px;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        .sidebar a {
+            color: #adb5bd;
+            text-decoration: none;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: background-color 0.3s, color 0.3s;
+            font-weight: 500;
+        }
+        .sidebar a:hover {
+            color: #ffffff;
+            background-color: #495057;
+        }
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            background-color: #ffffff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar {
+            background-color: #ffffff;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .navbar h1 {
+            font-size: 1.8rem;
+            margin: 0;
+            font-weight: 600;
+        }
+        .summary-card {
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            background-color: #ffffff;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .summary-card h5 {
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        .attendance-status {
+            font-weight: 600;
+        }
+        .status-present {
+            color: #28a745; /* Green for present */
+        }
+        .status-absent {
+            color: #dc3545; /* Red for absent */
+        }
+        .form-label {
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .form-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 1rem;
+        }
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .table th, .table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        .table th {
+            background-color: #f2f2f2;
+            font-weight: 600;
+        }
+        .table-hover tr:hover {
+            background-color: #f5f5f5;
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                min-width: 100px;
+            }
+            .navbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .navbar h1 {
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+    <script>
+        function filterAttendance() {
+            const selectedDate = document.getElementById("date-select").value;
+            const tables = document.querySelectorAll(".attendance-day");
+            const summaryCard = document.getElementById("summary-card");
+
+            tables.forEach(table => {
+                if (table.getAttribute("data-date") === selectedDate) {
+                    table.style.display = "block";
+                    // Update summary card
+                    const presentCount = table.getAttribute("data-present");
+                    const absentCount = table.getAttribute("data-absent");
+                    summaryCard.innerHTML = `
+                        <h5>Attendance Summary</h5>
+                        <p>Present: ${presentCount}</p>
+                        <p>Absent: ${absentCount}</p>
+                    `;
+                } else {
+                    table.style.display = "none";
+                }
+            });
+        }
+    </script>
+</head>
+<body>
+
+<div class="sidebar">
+    <h3>Attendance</h3>
+    <a href="#">Dashboard</a>
+
+</div>
+
+<div class="main-content">
+    <!-- Navbar -->
+    <nav class="navbar">
+        <h1>Attendance Dashboard</h1>
+        <form method="POST" action="{{ url_for('start_recognition') }}">
+            <button type="submit" class="btn" 
+                    style="background-color: #007bff; color: white; border: none; border-radius: 5px; padding: 8px 15px;">
+                    Add Attendance
+            </button>
+        </form>
+           </nav>
+
+    <div>
+        <!-- Summary Card -->
+        <div class="summary-card" id="summary-card">
+            <h5>Attendance Summary</h5>
+            <p>Present: {{ daily_attendance[date]['summary']['present'] }}</p>
+            <p>Absent: {{ daily_attendance[date]['summary']['absent'] }}</p>
+        </div>
+
+        <!-- Date Selector -->
+        <div class="my-4">
+            <label for="date-select" class="form-label">Select Date:</label>
+            <select id="date-select" class="form-select" onchange="filterAttendance()">
+                <option value="">-- Select a Date --</option>
+                {% for date in daily_attendance.keys() %}
+                    <option value="{{ date }}">{{ date }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Attendance Table (displayed per selected date) -->
+        {% for date, attendance in daily_attendance.items() %}
+            <div class="attendance-day" data-date="{{ date }}" data-present="{{ attendance['summary']['present'] }}" data-absent="{{ attendance['summary']['absent'] }}" style="display: none;">
+                <h2>Date: {{ date }}</h2>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in attendance['details'] %}
+                                <tr>
+                                    <td>{{ record.name }}</td>
+                                    <td class="attendance-status {{ 'status-present' if record.status == 'Present' else 'status-absent' }}">
+                                        {{ record.status }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+</body>
+</html>
